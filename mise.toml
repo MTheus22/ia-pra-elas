@@ -1,0 +1,29 @@
+min_version = "2024.11.1"
+
+[tools]
+node = "22"
+
+[env]
+NODE_ENV = "development"
+NEXT_TELEMETRY_DISABLED = "1"
+
+[tasks.install]
+description = "Install project dependencies"
+alias = "i"
+run = "npm install"
+
+[tasks.dev]
+description = "Start the development server"
+run = "npm run dev"
+
+[tasks.build]
+description = "Build the application"
+run = "npm run build"
+
+[tasks.lint]
+description = "Run lint checks"
+run = "npm run lint"
+
+[tasks.test]
+description = "Run the test suite"
+run = "npm test"
