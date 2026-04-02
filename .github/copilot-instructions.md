@@ -50,3 +50,6 @@ Use as skills instaladas em `.agents/skills` quando o trabalho tocar diretamente
 - Corrija na causa raiz quando possivel.
 - Nao complique o que ainda pode permanecer simples.
 - Preserve espaco para iteracao futura, porque o produto ainda esta sendo formado.
+- Em projetos Next.js, nao fixe `NODE_ENV` globalmente em `mise.toml`, `.env` ou no shell do repo; deixe cada comando controlar seu proprio modo.
+- Ao migrar Tailwind CSS para v4, remova configuracoes legadas e artefatos sem uso real em vez de mantelos por compatibilidade presumida.
+- Quando encapsular componentes rolaveis para chat, encaminhe refs para o viewport que realmente rola, nao apenas para o wrapper visual.

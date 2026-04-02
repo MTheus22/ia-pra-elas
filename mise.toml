@@ -4,7 +4,6 @@ min_version = "2024.11.1"
 node = "22"
 
 [env]
-NODE_ENV = "development"
 NEXT_TELEMETRY_DISABLED = "1"
 
 [tasks.install]

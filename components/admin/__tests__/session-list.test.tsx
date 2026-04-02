@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { SessionList } from '@/components/admin/session-list';
+import type { Session } from '@/lib/types';
+
+const mockSessions: Session[] = [
+  {
+    id: '1',
+    created_at: '2026-04-02T10:00:00Z',
+    form_data: { q1: 'Sim', q2: 'Não' },
+    chat_history: [
+      { role: 'user', content: 'Olá' },
+      { role: 'assistant', content: 'Oi! Como posso ajudar?' },
+    ],
+    is_reviewed: false,
+  },
+  {
+    id: '2',
+    created_at: '2026-04-01T08:00:00Z',
+    form_data: { q1: 'Às vezes' },
+    chat_history: [{ role: 'user', content: 'Preciso conversar' }],
+    is_reviewed: true,
+  },
+];
+
+describe('SessionList', () => {
+  it('renders all sessions', () => {
+    render(<SessionList sessions={mockSessions} />);
+    const buttons = screen.getAllByRole('button', { name: /ver detalhes/i });
+    expect(buttons.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shows message count for each session', () => {
+    render(<SessionList sessions={mockSessions} />);
+    expect(screen.getAllByText(/2 mensagen/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1 mensage/).length).toBeGreaterThan(0);
+  });
+
+  it('shows review status badges', () => {
+    render(<SessionList sessions={mockSessions} />);
+    expect(screen.getAllByText('Pendente').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Revisada').length).toBeGreaterThan(0);
+  });
+
+  it('expands session details on click', () => {
+    render(<SessionList sessions={mockSessions} />);
+
+    const detailsButtons = screen.getAllByRole('button', { name: /ver detalhes/i });
+    fireEvent.click(detailsButtons[0]!);
+
+    expect(screen.getByText('Respostas do intake')).toBeInTheDocument();
+    expect(screen.getByText('Histórico de conversa')).toBeInTheDocument();
+  });
+
+  it('shows intake answers when expanded', () => {
+    render(<SessionList sessions={mockSessions} />);
+
+    const detailsButtons = screen.getAllByRole('button', { name: /ver detalhes/i });
+    fireEvent.click(detailsButtons[0]!);
+
+    // Check that some intake answer key-value is visible
+    expect(screen.getAllByText(/q1/).length).toBeGreaterThan(0);
+  });
+});

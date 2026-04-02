@@ -1,7 +1,7 @@
 # Epic 01 - Progress
 
 ## Status geral
-- Estado atual: em andamento
+- Estado atual: concluido
 - Ultima atualizacao: 2026-04-02
 - Objetivo operacional: fechar a fundacao tecnica do MVP antes de expandir comportamento, refinamento visual e operacao administrativa.
 
@@ -24,16 +24,20 @@
 - Rota `app/api/sessions/route.ts` com persistencia final explicita, sem depender de estado implicito do cliente.
 - Contrato minimo de ambiente para IA em `.env.example` e `lib/env.ts` (`AI_PROVIDER`, `AI_MODEL`, `GOOGLE_GENERATIVE_AI_API_KEY`).
 
-## Ainda nao existe
-- Componentes dedicados para formulario, chat e estados da interface.
-- Pagina `app/admin/page.tsx` para revisao das sessoes.
-- Fluxo publico integrado de intake -> chat com streaming -> persistencia final via UI.
+- Componentes dedicados para formulario (`IntakeForm`), chat (`ChatMessage`, `ChatInput`, `ChatContainer`) e orquestrador de fluxo (`SessionFlow`).
+- shadcn/ui inicializado com estilo `base-nova`, componentes `card`, `label`, `textarea`, `badge`, `scroll-area`, `separator`, `skeleton`, `button`.
+- Pagina `app/admin/page.tsx` (Server Component) para revisao das sessoes, com componente `SessionList` expandivel.
+- Fluxo publico integrado: intake form -> chat com streaming -> persistencia final da sessao via `POST /api/sessions`.
+- Tema escuro acolhedor com cores oklch (primary rose, fundo suave com matiz violeta).
+- Paginas `app/not-found.tsx` e `app/global-error.tsx` para cobertura de estados de erro.
+- Tailwind CSS v4 com `@tailwindcss/postcss`, `@theme inline` e `@source` directives.
+- Suite de testes com vitest + React Testing Library: 46 testes passando (validacoes, prompt-builder, intake-questions, IntakeForm, ChatMessage, ChatInput, SessionList, ScrollArea).
 
 ## Sequencia de execucao recomendada
 1. ~~Concluir [task-01-base-tecnica-e-contratos.md](task-01-base-tecnica-e-contratos.md)~~ concluida
 2. ~~Concluir [task-02-persistencia-anonima-e-acesso-a-dados.md](task-02-persistencia-anonima-e-acesso-a-dados.md)~~ concluida
 3. ~~Concluir [task-03-camada-de-ia-e-rotas-de-chat.md](task-03-camada-de-ia-e-rotas-de-chat.md)~~ concluida
-4. Concluir [task-04-fluxo-publico-inicial-e-revisao-admin.md](task-04-fluxo-publico-inicial-e-revisao-admin.md)
+4. ~~Concluir [task-04-fluxo-publico-inicial-e-revisao-admin.md](task-04-fluxo-publico-inicial-e-revisao-admin.md)~~ concluida
 
 ## Decisoes tomadas durante task-01 e task-02
 - Tipos de dominio ficam em `lib/types/` com barrel export via `index.ts`. Modulos separados por entidade: intake, message, session.
@@ -54,17 +58,25 @@
 - O contrato de ambiente para IA foi explicitado com defaults pequenos e estaveis: `AI_PROVIDER=google` e `AI_MODEL=gemini-2.5-flash`.
 - Mensagens de erro permanecem curtas e genericas para nao expor infraestrutura nem dados sensiveis.
 
+## Decisoes tomadas durante task-04
+- shadcn/ui inicializado com estilo `base-nova` (usa `@base-ui/react`, nao Radix) por ser o default atual do CLI.
+- Tailwind CSS migrado de v3 para v4: `@tailwindcss/postcss` no PostCSS, `@theme inline` e `@source` no CSS, sem `tailwind.config.ts` ativo.
+- Opcoes do formulario de intake usam `<button role="radio">` em vez de `<input type="radio">` por compatibilidade com jsdom + React 19 em testes.
+- Tema visual escuro unico com oklch: fundo violeta suave (`280`), primary rose (`350`), sem light mode por ora.
+- `ChatContainer` faz streaming manual via `fetch` + `ReadableStream`, sem hook `useChat` do AI SDK, para manter controle sobre abort e scroll.
+- `SessionFlow` orquestra o fluxo como maquina de estado simples (`intake -> chat -> done`), mantendo logica de dominio fora dos componentes filhos.
+- Testes de componentes usam `container.querySelector` em vez de `screen.getAllByRole` quando base-ui renderiza DOM duplicado ou `screen` pega elementos de renders anteriores.
+- Suite de testes: vitest + React Testing Library + jsdom, com 46 testes cobrindo validacoes, prompt-builder, intake-questions, IntakeForm, ChatMessage, ChatInput, SessionList e ScrollArea.
+
 ## Validacao atual
 - `npm run typecheck` passa sem erros.
-- `npm run build` continua falhando no prerender de `/404` com erro interno do Next sobre `Html` fora de `pages/_document`.
-- Essa falha nao aponta para os arquivos da task-03 e, ate aqui, se comporta como problema preexistente do ambiente/build fora da camada de IA.
+- `npm test` passa com 46 testes em 8 arquivos.
+- `npm run build` passa com sucesso quando o ambiente nao fixa `NODE_ENV=development`; o problema anterior vinha da configuracao global do `mise`, nao das tasks do epico.
 
 ## Riscos e atencoes
 - O schema inicial ja atende o nucleo do MVP; expandir cedo demais pode aumentar acoplamento sem beneficio real.
-- A ausencia atual da camada de IA pode levar a implementacao direta dentro da rota; isso deve ser evitado.
 - Como o projeto lida com dados sensiveis, logs e mensagens de erro precisam continuar minimalistas.
-- A pressa para demonstrar a UI pode empurrar logica de dominio para componentes React; isso seria regressao arquitetural.
-- O build de producao ainda tem um bloqueio externo a task-03 no prerender do `/404`, o que precisa ser resolvido antes de considerar o epico totalmente estabilizado.
+- Evitar configurar `NODE_ENV` globalmente no ambiente local; em Next.js isso interfere no comportamento esperado de `dev`, `test` e `build`.
 
 ## Decisoes registradas
 - O projeto segue com npm como gerenciador principal.
