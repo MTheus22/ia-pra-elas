@@ -1,7 +1,7 @@
 import type { ChatMessage } from '@/lib/types';
 
 export interface ChatStreamResult {
-  toTextStreamResponse(init?: ResponseInit): Response;
+  textStream: ReadableStream<string>;
 }
 
 export interface StreamChatParams {

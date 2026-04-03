@@ -1,6 +1,7 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { streamText, type ModelMessage } from 'ai';
 
+import { AIProviderError } from '@/lib/ai/errors';
 import type { ChatProvider, ChatStreamResult, StreamChatParams } from '@/lib/ai/provider';
 
 interface GoogleChatProviderOptions {
@@ -27,13 +28,22 @@ export class GoogleChatProvider implements ChatProvider {
     messages,
     abortSignal,
   }: StreamChatParams): Promise<ChatStreamResult> {
-    const result = streamText({
-      model: this.provider(this.options.model),
-      system: systemPrompt,
-      messages: toModelMessages(messages),
-      abortSignal,
-    });
+    try {
+      const result = streamText({
+        model: this.provider(this.options.model),
+        system: systemPrompt,
+        messages: toModelMessages(messages),
+        abortSignal,
+        onError() {
+          // Mid-stream errors are sanitized by the route-level stream wrapper.
+        },
+      });
 
-    return result;
+      return {
+        textStream: result.textStream,
+      };
+    } catch {
+      throw new AIProviderError();
+    }
   }
 }

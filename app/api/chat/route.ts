@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
+import { isAbortError, isAIConfigError, isAIProviderError } from '@/lib/ai/errors';
 import { createChatProvider } from '@/lib/ai/factory';
 import { buildSystemPrompt } from '@/lib/ai/prompt-builder';
+import { createChatTextStreamResponse } from '@/lib/ai/stream-response';
 import { chatRequestPayloadSchema } from '@/lib/validations';
 
 export const runtime = 'nodejs';
@@ -15,6 +17,10 @@ function errorResponse(message: string, status: number) {
 
 export async function POST(request: Request) {
   try {
+    if (request.signal.aborted) {
+      return errorResponse('A conversa foi interrompida.', 499);
+    }
+
     const body = await request.json();
     const payload = chatRequestPayloadSchema.parse(body);
 
@@ -26,12 +32,7 @@ export async function POST(request: Request) {
       abortSignal: request.signal,
     });
 
-    return result.toTextStreamResponse({
-      headers: {
-        'Cache-Control': 'no-store',
-        'Content-Type': 'text/plain; charset=utf-8',
-      },
-    });
+    return createChatTextStreamResponse(result, request.signal);
   } catch (error) {
     if (error instanceof SyntaxError) {
       return errorResponse('JSON inválido.', 400);
@@ -41,8 +42,16 @@ export async function POST(request: Request) {
       return errorResponse(error.issues[0]?.message ?? 'Payload inválido.', 400);
     }
 
-    if (error instanceof Error && error.message === 'Missing AI environment variables.') {
+    if (isAbortError(error)) {
+      return errorResponse('A conversa foi interrompida.', 499);
+    }
+
+    if (isAIConfigError(error)) {
       return errorResponse('Configuração de IA indisponível.', 503);
+    }
+
+    if (isAIProviderError(error)) {
+      return errorResponse('Não foi possível iniciar a conversa.', 500);
     }
 
     return errorResponse('Não foi possível iniciar a conversa.', 500);

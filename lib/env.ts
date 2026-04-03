@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { AIConfigError } from '@/lib/ai/errors';
+
 const aiRuntimeEnvSchema = z.object({
   AI_PROVIDER: z.enum(['google']).default('google'),
   AI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
@@ -16,7 +18,7 @@ export function getAIRuntimeEnv(): AIRuntimeEnv {
   });
 
   if (!parsed.success) {
-    throw new Error('Missing AI environment variables.');
+    throw new AIConfigError('Missing AI environment variables.');
   }
 
   return parsed.data;

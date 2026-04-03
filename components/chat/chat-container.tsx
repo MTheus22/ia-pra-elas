@@ -6,9 +6,12 @@ import { ChatInput } from '@/components/chat/chat-input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  CHAT_BOOTSTRAP_MESSAGE,
+  toPersistedChatHistory,
+  toVisibleChatMessages,
+} from '@/lib/ai/conversation-contract';
 import type { IntakeAnswers, ChatMessage as ChatMessageType } from '@/lib/types';
-
-const BOOTSTRAP_MESSAGE = 'Olá, gostaria de conversar.';
 
 interface ChatContainerProps {
   formData: IntakeAnswers;
@@ -41,7 +44,7 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
 
     const greeting: ChatMessageType = {
       role: 'user',
-      content: BOOTSTRAP_MESSAGE,
+      content: CHAT_BOOTSTRAP_MESSAGE,
     };
     doSend(greeting, [greeting]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,6 +92,10 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
         setStreamingContent(assistantContent);
       }
 
+      if (!assistantContent.trim()) {
+        throw new Error('Resposta vazia.');
+      }
+
       const assistantMessage: ChatMessageType = {
         role: 'assistant',
         content: assistantContent,
@@ -119,16 +126,7 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
   }
 
   function getPersistableMessages() {
-    const sanitizedMessages =
-      messages[0]?.role === 'user' && messages[0].content === BOOTSTRAP_MESSAGE
-        ? messages.slice(1)
-        : messages;
-
-    const hasRealUserMessage = sanitizedMessages.some(
-      (message) => message.role === 'user',
-    );
-
-    return hasRealUserMessage ? sanitizedMessages : [];
+    return toPersistedChatHistory(messages);
   }
 
   function handleEndSession() {
@@ -138,7 +136,7 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
 
   // Hide the initial auto-greeting from the visible messages
   const visibleMessages: (ChatMessageType & { streaming?: boolean })[] = [
-    ...messages.slice(1),
+    ...toVisibleChatMessages(messages),
     ...(streamingContent
       ? [{ role: 'assistant' as const, content: streamingContent, streaming: true }]
       : []),

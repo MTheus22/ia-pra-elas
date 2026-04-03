@@ -115,6 +115,49 @@ describe('ChatContainer', () => {
     });
   });
 
+  it('disables the input while a request is streaming', async () => {
+    server.use(
+      http.post('/api/chat', () => {
+        const stream = new ReadableStream({
+          start() {
+            // keep pending
+          },
+        });
+
+        return new HttpResponse(stream, {
+          headers: { 'Content-Type': 'text/plain' },
+        });
+      }),
+    );
+
+    render(<ChatContainer formData={formData} onSessionEnd={() => {}} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /enviar mensagem/i })).toBeDisabled();
+      expect(screen.getByLabelText('Mensagem')).toBeDisabled();
+    });
+  });
+
+  it('shows a calm error banner when the stream completes with no text', async () => {
+    server.use(
+      http.post('/api/chat', () =>
+        new HttpResponse(new ReadableStream({
+          start(controller) {
+            controller.close();
+          },
+        }), {
+          headers: { 'Content-Type': 'text/plain' },
+        }),
+      ),
+    );
+
+    render(<ChatContainer formData={formData} onSessionEnd={() => {}} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+  });
+
   it('calls onSessionEnd when encerrar is clicked', async () => {
     server.use(
       http.post('/api/chat', () => streamResponse('Oi!')),
