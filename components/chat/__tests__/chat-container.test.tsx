@@ -175,6 +175,39 @@ describe('ChatContainer', () => {
 
     expect(screen.getByRole('status', { name: /resposta interrompida/i })).toBeInTheDocument();
     expect(screen.queryByText(CHAT_STREAM_INTERRUPTED_MARKER)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /tentar novamente/i })).toBeInTheDocument();
+  });
+
+  it('retries the last user turn after a partial interrupted assistant response', async () => {
+    let callCount = 0;
+
+    server.use(
+      http.post('/api/chat', () => {
+        callCount += 1;
+
+        return streamResponse(
+          callCount === 1
+            ? `Trecho inicial.${CHAT_STREAM_INTERRUPTED_MARKER}`
+            : 'Resposta retomada com segurança.',
+        );
+      }),
+    );
+
+    render(<ChatContainer formData={formData} onSessionEnd={() => {}} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Trecho inicial.')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /tentar novamente/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Resposta retomada com segurança.')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText('Trecho inicial.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: /resposta interrompida/i })).not.toBeInTheDocument();
+    expect(callCount).toBe(2);
   });
 
   it('calls onSessionEnd when encerrar is clicked', async () => {

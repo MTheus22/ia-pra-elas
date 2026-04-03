@@ -28,6 +28,20 @@ function parseAssistantStream(rawContent: string) {
   };
 }
 
+function getRetryContext(messages: ChatMessageType[]) {
+  const lastMessage = messages.at(-1);
+  const previousMessage = messages.at(-2);
+
+  if (lastMessage?.role !== 'assistant' || previousMessage?.role !== 'user') {
+    return null;
+  }
+
+  return {
+    retryUserMessage: previousMessage,
+    retryMessages: messages.slice(0, -1),
+  };
+}
+
 export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [streamingContent, setStreamingContent] = useState('');
@@ -137,6 +151,16 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
     doSend(userMessage, updatedMessages);
   }
 
+  function retryInterruptedResponse() {
+    const retryContext = getRetryContext(messages);
+
+    if (!retryContext || isStreaming) {
+      return;
+    }
+
+    doSend(retryContext.retryUserMessage, retryContext.retryMessages);
+  }
+
   function handleDismissError() {
     setError(null);
   }
@@ -198,6 +222,14 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
                 && i === visibleMessages.length - 1
                 && msg.role === 'assistant'
               }
+              onRetryInterrupted={
+                isLastAssistantInterrupted
+                && i === visibleMessages.length - 1
+                && msg.role === 'assistant'
+                  ? retryInterruptedResponse
+                  : undefined
+              }
+              retryDisabled={isStreaming}
             />
           ))}
 
