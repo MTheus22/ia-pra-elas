@@ -11,6 +11,7 @@ import {
   toPersistedChatHistory,
   toVisibleChatMessages,
 } from '@/lib/ai/conversation-contract';
+import { CHAT_STREAM_INTERRUPTED_MARKER } from '@/lib/ai/stream-response';
 import type { IntakeAnswers, ChatMessage as ChatMessageType } from '@/lib/types';
 
 interface ChatContainerProps {
@@ -18,11 +19,21 @@ interface ChatContainerProps {
   onSessionEnd: (messages: ChatMessageType[]) => void;
 }
 
+function parseAssistantStream(rawContent: string) {
+  const interrupted = rawContent.includes(CHAT_STREAM_INTERRUPTED_MARKER);
+
+  return {
+    interrupted,
+    content: rawContent.replaceAll(CHAT_STREAM_INTERRUPTED_MARKER, ''),
+  };
+}
+
 export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [streamingContent, setStreamingContent] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLastAssistantInterrupted, setIsLastAssistantInterrupted] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const didGreet = useRef(false);
@@ -58,6 +69,7 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
     setError(null);
     setIsStreaming(true);
     setStreamingContent('');
+    setIsLastAssistantInterrupted(false);
 
     abortRef.current = new AbortController();
 
@@ -83,24 +95,28 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
       if (!reader) throw new Error('Resposta sem conteúdo.');
 
       const decoder = new TextDecoder();
-      let assistantContent = '';
+      let rawAssistantContent = '';
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        assistantContent += decoder.decode(value, { stream: true });
-        setStreamingContent(assistantContent);
+        rawAssistantContent += decoder.decode(value, { stream: true });
+        setStreamingContent(parseAssistantStream(rawAssistantContent).content);
       }
 
-      if (!assistantContent.trim()) {
+      rawAssistantContent += decoder.decode();
+      const assistantStream = parseAssistantStream(rawAssistantContent);
+
+      if (!assistantStream.content.trim()) {
         throw new Error('Resposta vazia.');
       }
 
       const assistantMessage: ChatMessageType = {
         role: 'assistant',
-        content: assistantContent,
+        content: assistantStream.content,
       };
       setMessages((prev) => [...prev, assistantMessage]);
+      setIsLastAssistantInterrupted(assistantStream.interrupted);
       setStreamingContent('');
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -174,7 +190,15 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
           )}
 
           {visibleMessages.map((msg, i) => (
-            <ChatMessage key={i} message={msg} />
+            <ChatMessage
+              key={i}
+              message={msg}
+              interrupted={
+                isLastAssistantInterrupted
+                && i === visibleMessages.length - 1
+                && msg.role === 'assistant'
+              }
+            />
           ))}
 
           {isStreaming && !streamingContent && (

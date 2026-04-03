@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { ChatContainer } from '@/components/chat/chat-container';
+import { CHAT_STREAM_INTERRUPTED_MARKER } from '@/lib/ai/stream-response';
 import { server } from '@/test/msw/server';
 
 function streamResponse(text: string) {
@@ -156,6 +157,24 @@ describe('ChatContainer', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeInTheDocument();
     });
+  });
+
+  it('shows a discreet interrupted state when partial assistant text is cut off', async () => {
+    server.use(
+      http.post(
+        '/api/chat',
+        () => streamResponse(`Trecho inicial.${CHAT_STREAM_INTERRUPTED_MARKER}`),
+      ),
+    );
+
+    render(<ChatContainer formData={formData} onSessionEnd={() => {}} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Trecho inicial.')).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('status', { name: /resposta interrompida/i })).toBeInTheDocument();
+    expect(screen.queryByText(CHAT_STREAM_INTERRUPTED_MARKER)).not.toBeInTheDocument();
   });
 
   it('calls onSessionEnd when encerrar is clicked', async () => {

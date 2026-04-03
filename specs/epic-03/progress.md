@@ -52,7 +52,7 @@
   - taxonomia minima de erro separada entre configuracao indisponivel, falha de provider e abort da request
   - rota trata request abortada com resposta previsivel e nao depende mais de API especifica do SDK para montar a `Response`
 - Lacunas:
-  - quando a falha ocorre depois de o stream ja ter entregue texto parcial, a UI preserva a continuidade visual mas ainda nao sinaliza explicitamente que a resposta terminou de forma incompleta
+  - o protocolo de stream ainda e propositalmente minimo; por enquanto a sinalizacao de interrupcao parcial existe apenas para a ultima resposta visivel da assistente
 
 ### Task 04 - Qualidade conversacional, seguranca e validacao
 - Estado: consolidada para os guardrails centrais do MVP
@@ -63,13 +63,14 @@
   - suite de integracao para `app/api/chat/route.ts`, cobrindo contrato valido, erro 400, erro 500, abort 499, indisponibilidade 503 e fallback seguro de stream
   - testes unitarios da camada que traduz `textStream` em `Response`, protegendo headers, fallback e preservacao de texto parcial
   - testes de componente cobrindo input desabilitado durante streaming e erro visivel quando o stream termina sem texto util
+  - estado visual discreto para resposta parcial interrompida, com cobertura de rota e componente para o marcador interno de interrupcao
   - criterios minimos de resposta aceitavel agora registrados no contexto do epico para orientar prompt, revisao e regressao
 - Lacunas:
   - a qualidade conversacional ainda depende de leitura humana para julgar naturalidade mais fina e calibracao de wording entre diferentes modelos
 
 ## Riscos e atencoes
 - A camada atual ja e funcional para demo, mas ainda depende bastante de leitura manual para avaliar qualidade de resposta e aderencia ao tom.
-- A rota de chat agora cobre erro interno, abort e fallback de stream antes do primeiro chunk, mas ainda nao diferencia visualmente um stream parcial interrompido depois que texto ja foi exibido.
+- A rota de chat agora cobre erro interno, abort e stream parcial com sinalizacao visual discreta, mas a calibracao de copy e intensidade visual ainda pode evoluir conforme feedback de uso.
 - O bootstrap automatico continua sendo uma solucao boa para UX, mas exige vigilancia constante para nao contaminar `chat_history` salvo.
 - Como o produto lida com dados sensiveis, qualquer log, erro detalhado ou vazamento de contexto interno no historico vira risco real de produto.
 

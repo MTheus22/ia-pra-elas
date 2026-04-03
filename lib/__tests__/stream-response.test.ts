@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CHAT_STREAM_INTERRUPTED_MARKER,
   CHAT_STREAM_FALLBACK_MESSAGE,
   CHAT_STREAM_HEADERS,
   createChatTextStreamResponse,
@@ -56,6 +57,8 @@ describe('createChatTextStreamResponse', () => {
       }),
     });
 
-    await expect(response.text()).resolves.toBe('Trecho inicial.');
+    await expect(response.text()).resolves.toBe(
+      `Trecho inicial.${CHAT_STREAM_INTERRUPTED_MARKER}`,
+    );
   });
 });

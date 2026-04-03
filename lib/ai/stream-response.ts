@@ -11,6 +11,9 @@ export const CHAT_STREAM_HEADERS = {
 export const CHAT_STREAM_FALLBACK_MESSAGE =
   'Houve uma interrupção na resposta. Se quiser, tente novamente.';
 
+export const CHAT_STREAM_INTERRUPTED_MARKER =
+  '\u001e__CHAT_STREAM_INTERRUPTED__';
+
 export function createChatTextStreamResponse(
   result: ChatStreamResult,
   abortSignal?: AbortSignal,
@@ -48,6 +51,8 @@ export function createChatTextStreamResponse(
 
         if (!sentAnyChunk) {
           controller.enqueue(encoder.encode(CHAT_STREAM_FALLBACK_MESSAGE));
+        } else {
+          controller.enqueue(encoder.encode(CHAT_STREAM_INTERRUPTED_MARKER));
         }
 
         controller.close();

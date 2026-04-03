@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AIConfigError } from '@/lib/ai/errors';
+import { CHAT_STREAM_INTERRUPTED_MARKER } from '@/lib/ai/stream-response';
 
 const createChatProviderMock = vi.fn();
 const streamChatMock = vi.fn();
@@ -164,6 +165,41 @@ describe('POST /api/chat', () => {
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toBe(
       'Houve uma interrupção na resposta. Se quiser, tente novamente.',
+    );
+  });
+
+  it('marks the response as interrupted when the stream fails after partial text', async () => {
+    let didSendFirstChunk = false;
+
+    streamChatMock.mockResolvedValue({
+      textStream: new ReadableStream<string>({
+        pull(controller) {
+          if (!didSendFirstChunk) {
+            didSendFirstChunk = true;
+            controller.enqueue('Trecho inicial.');
+            return;
+          }
+
+          throw new Error('sdk stream failure');
+        },
+      }),
+    });
+
+    const { POST } = await import('@/app/api/chat/route');
+    const request = new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        form_data: { q1: 'Sim' },
+        messages: [{ role: 'user', content: 'Oi' }],
+      }),
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+    await expect(response.text()).resolves.toBe(
+      `Trecho inicial.${CHAT_STREAM_INTERRUPTED_MARKER}`,
     );
   });
 

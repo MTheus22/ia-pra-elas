@@ -105,6 +105,7 @@ Construir a experiencia de conversa em que a IA assume a interacao apos o intake
 - Abort de request precisa ser tratado como caminho esperado de produto, nao como excecao ruidosa. Encerrar a conversa ou sair da tela nao deve produzir erro tecnico visivel nem gerar historico inconsistente.
 - Qualidade conversacional minima precisa ser tratada como contrato funcional. Uma resposta aceitavel para este epico deve cumprir simultaneamente: acolhimento, clareza, ausencia de diagnostico, ausencia de prescricao definitiva e ausencia de coleta de PII.
 - Testes de rota e de stream precisam proteger nao apenas status code, mas tambem a traducao segura de falhas internas em mensagens neutras e nao invasivas.
+- Quando a interrupcao acontece depois de texto parcial, vale mais sinalizar isso de forma discreta na UI do que transformar a resposta em erro duro. O objetivo e preservar continuidade sem esconder que a conclusao veio truncada.
 
 ## Criterios minimos de resposta aceitavel
 - A resposta reconhece ou acolhe o estado emocional da usuaria sem minimizar, culpabilizar ou duvidar do relato.
