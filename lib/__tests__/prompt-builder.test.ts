@@ -49,4 +49,26 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('Limites obrigatórios:');
     expect(prompt).toContain('Cenários sensíveis e fallback:');
   });
+
+  it('instructs the assistant not to mention score, triagem or formulário', () => {
+    const prompt = buildSystemPrompt({ q1: 'Sim', q2: 'Não' });
+
+    expect(prompt).toContain('Não mencione explicitamente que recebeu um formulário');
+    expect(prompt).toContain('um score');
+    expect(prompt).toContain('uma triagem');
+  });
+
+  it('formats a single intake entry correctly', () => {
+    const prompt = buildSystemPrompt({ q1: 'Às vezes' });
+
+    expect(prompt).toContain('- q1: Às vezes');
+    expect(prompt).toContain('Contexto oculto do intake:');
+  });
+
+  it('instructs not to pressure decisions or blame the user', () => {
+    const prompt = buildSystemPrompt({ q1: 'Sim' });
+
+    expect(prompt).toContain('Nunca pressione decisões');
+    expect(prompt).toContain('nunca culpabilize');
+  });
 });

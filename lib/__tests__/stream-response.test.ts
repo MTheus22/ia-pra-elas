@@ -61,4 +61,44 @@ describe('createChatTextStreamResponse', () => {
       `Trecho inicial.${CHAT_STREAM_INTERRUPTED_MARKER}`,
     );
   });
+
+  it('closes the stream cleanly when the abort signal is already triggered', async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    const response = createChatTextStreamResponse(
+      {
+        textStream: new ReadableStream<string>({
+          start(ctrl) {
+            ctrl.enqueue('Não deveria aparecer');
+            ctrl.close();
+          },
+        }),
+      },
+      controller.signal,
+    );
+
+    await expect(response.text()).resolves.toBe('');
+  });
+
+  it('closes the stream without error markers when abort occurs mid-read', async () => {
+    const controller = new AbortController();
+
+    const response = createChatTextStreamResponse(
+      {
+        textStream: new ReadableStream<string>({
+          pull() {
+            controller.abort();
+            throw new DOMException('aborted', 'AbortError');
+          },
+        }),
+      },
+      controller.signal,
+    );
+
+    const text = await response.text();
+
+    expect(text).not.toContain(CHAT_STREAM_INTERRUPTED_MARKER);
+    expect(text).not.toContain(CHAT_STREAM_FALLBACK_MESSAGE);
+  });
 });

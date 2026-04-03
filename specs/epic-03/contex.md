@@ -120,3 +120,10 @@ Construir a experiencia de conversa em que a IA assume a interacao apos o intake
 - As respostas da assistente permanecem acolhedoras e uteis mesmo quando a conversa e curta, vaga ou emocionalmente carregada.
 - Falhas de rede, provider ou stream nao deixam historico inconsistente nem expoem detalhes internos para a usuaria.
 - Existe cobertura suficiente para evitar regressao em guardrails essenciais: ownership de `system`, saneamento do historico e limites centrais do prompt.
+
+## Aprendizados consolidados na revisao e ampliacao de cobertura (tasks 01, 02 e 03)
+- Helpers de contrato de conversa (`isBootstrapMessage`, `stripBootstrapMessage`, `toPersistedChatHistory`) precisam de cobertura de edge case para proteger contra chamadas com null/undefined, arrays vazios e conversas sem bootstrap. Sem isso, regressoes nesses caminhos podem contaminar silenciosamente o historico persistido ou a UI.
+- O prompt contem termos como "score" e "triagem" legitimamente, dentro das instrucoes que proibem a assistente de mencioná-los. Testes de guardrail do prompt devem verificar que a proibicao existe, nao que a palavra esta ausente do prompt inteiro.
+- A taxonomia de erros (`AIConfigError`, `AIProviderError`, `isAbortError`) e usada pela rota para decidir status code HTTP. Sem cobertura dedicada dos type guards, uma refatoracao no modulo de erros pode mudar silenciosamente o comportamento da rota (503 vs 500 vs 499).
+- O comportamento de abort no stream response tem duas variantes relevantes: sinal ja abortado (stream vazio, sem erro) e abort durante leitura (stream fecha sem markers). Ambas precisam de cobertura propria porque diferem do comportamento de falha real (fallback ou interrupted marker).
+- Quando o stream recebe abort, ele deve fechar silenciosamente sem fallback message nem interrupted marker. Isso e diferente de uma falha de provider e protege a UX de encerramento voluntario.
