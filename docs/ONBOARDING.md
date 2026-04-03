@@ -271,8 +271,9 @@ Se a mudança tocar schema, RLS, queries ou semântica persistida, valide també
 3. [AGENTS.md](../AGENTS.md)
 4. [.github/copilot-instructions.md](../.github/copilot-instructions.md)
 5. [specs/epic-01/progress.md](../specs/epic-01/progress.md)
-6. [specs/epic-03/progress.md](../specs/epic-03/progress.md)
-7. [specs/epic-04/progress.md](../specs/epic-04/progress.md)
+6. [specs/epic-02/progress.md](../specs/epic-02/progress.md)
+7. [specs/epic-03/progress.md](../specs/epic-03/progress.md)
+8. [specs/epic-04/progress.md](../specs/epic-04/progress.md)
 
 ## Checklist para começar bem
 
