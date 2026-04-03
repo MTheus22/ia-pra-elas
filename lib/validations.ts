@@ -29,6 +29,13 @@ export const chatRequestMessageSchema = chatMessageSchema.refine(
   },
 );
 
+export const persistedChatMessageSchema = chatMessageSchema.refine(
+  (message) => message.role !== 'system',
+  {
+    message: 'O histórico salvo não pode conter mensagens de sistema.',
+  },
+);
+
 export const chatRequestPayloadSchema = z
   .object({
     form_data: intakeAnswersSchema,
@@ -47,7 +54,7 @@ export const chatRequestPayloadSchema = z
 
 export const createSessionPayloadSchema = z.object({
   form_data: intakeAnswersSchema,
-  chat_history: z.array(chatMessageSchema).min(1, {
+  chat_history: z.array(persistedChatMessageSchema).min(1, {
     message: 'O histórico de chat precisa de pelo menos uma mensagem.',
   }),
 });

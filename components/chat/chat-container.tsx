@@ -8,6 +8,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { IntakeAnswers, ChatMessage as ChatMessageType } from '@/lib/types';
 
+const BOOTSTRAP_MESSAGE = 'Olá, gostaria de conversar.';
+
 interface ChatContainerProps {
   formData: IntakeAnswers;
   onSessionEnd: (messages: ChatMessageType[]) => void;
@@ -20,6 +22,7 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const didGreet = useRef(false);
 
   const scrollToBottom = useCallback(() => {
     if (scrollRef.current) {
@@ -31,9 +34,23 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
     scrollToBottom();
   }, [messages, streamingContent, scrollToBottom]);
 
-  async function sendMessage(content: string) {
-    const userMessage: ChatMessageType = { role: 'user', content };
-    const updatedMessages = [...messages, userMessage];
+  // Auto-send a greeting on mount so the assistant starts the conversation
+  useEffect(() => {
+    if (didGreet.current) return;
+    didGreet.current = true;
+
+    const greeting: ChatMessageType = {
+      role: 'user',
+      content: BOOTSTRAP_MESSAGE,
+    };
+    doSend(greeting, [greeting]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function doSend(
+    _userMessage: ChatMessageType,
+    updatedMessages: ChatMessageType[],
+  ) {
     setMessages(updatedMessages);
     setError(null);
     setIsStreaming(true);
@@ -91,20 +108,46 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
     }
   }
 
-  function handleEndSession() {
-    abortRef.current?.abort();
-    onSessionEnd(messages);
+  function sendMessage(content: string) {
+    const userMessage: ChatMessageType = { role: 'user', content };
+    const updatedMessages = [...messages, userMessage];
+    doSend(userMessage, updatedMessages);
   }
 
-  const allMessages: (ChatMessageType & { streaming?: boolean })[] = [
-    ...messages,
+  function handleDismissError() {
+    setError(null);
+  }
+
+  function getPersistableMessages() {
+    const sanitizedMessages =
+      messages[0]?.role === 'user' && messages[0].content === BOOTSTRAP_MESSAGE
+        ? messages.slice(1)
+        : messages;
+
+    const hasRealUserMessage = sanitizedMessages.some(
+      (message) => message.role === 'user',
+    );
+
+    return hasRealUserMessage ? sanitizedMessages : [];
+  }
+
+  function handleEndSession() {
+    abortRef.current?.abort();
+    onSessionEnd(getPersistableMessages());
+  }
+
+  // Hide the initial auto-greeting from the visible messages
+  const visibleMessages: (ChatMessageType & { streaming?: boolean })[] = [
+    ...messages.slice(1),
     ...(streamingContent
       ? [{ role: 'assistant' as const, content: streamingContent, streaming: true }]
       : []),
   ];
 
+  const showEmptyHint = visibleMessages.length === 0 && !isStreaming;
+
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" role="region" aria-label="Conversa">
       <div className="flex items-center justify-between border-b border-border/50 px-4 py-3">
         <p className="text-sm text-muted-foreground">
           Conversa em andamento
@@ -113,27 +156,31 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
           variant="ghost"
           size="sm"
           onClick={handleEndSession}
-          disabled={messages.length === 0}
+          disabled={isStreaming}
         >
           Encerrar conversa
         </Button>
       </div>
 
       <ScrollArea className="flex-1 px-4" ref={scrollRef}>
-        <div className="flex flex-col gap-4 py-4">
-          {allMessages.length === 0 && !isStreaming && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Escreva uma mensagem para iniciar a conversa. A assistente está
-              aqui para ouvir você com acolhimento.
-            </p>
+        <div className="flex flex-col gap-4 py-4" aria-live="polite" aria-relevant="additions">
+          {showEmptyHint && (
+            <div className="flex flex-col items-center gap-2 py-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                Suas respostas ajudaram a preparar esta conversa.
+              </p>
+              <p className="text-xs text-muted-foreground/70">
+                A assistente vai iniciar em instantes.
+              </p>
+            </div>
           )}
 
-          {allMessages.map((msg, i) => (
+          {visibleMessages.map((msg, i) => (
             <ChatMessage key={i} message={msg} />
           ))}
 
           {isStreaming && !streamingContent && (
-            <div className="flex justify-start">
+            <div className="flex justify-start" aria-label="Assistente escrevendo…" role="status">
               <div className="flex flex-col gap-2 rounded-2xl rounded-bl-md bg-muted px-4 py-3">
                 <Skeleton className="h-3 w-48" />
                 <Skeleton className="h-3 w-32" />
@@ -144,8 +191,18 @@ export function ChatContainer({ formData, onSessionEnd }: ChatContainerProps) {
       </ScrollArea>
 
       {error && (
-        <div className="border-t border-destructive/30 bg-destructive/5 px-4 py-2">
-          <p className="text-sm text-destructive">{error}</p>
+        <div className="flex items-center justify-between border-t border-destructive/30 bg-destructive/5 px-4 py-2" role="alert">
+          <p className="text-sm text-destructive">
+            Não foi possível enviar a mensagem. Verifique sua conexão e tente novamente.
+          </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleDismissError}
+            className="text-destructive hover:text-destructive"
+          >
+            Fechar
+          </Button>
         </div>
       )}
 

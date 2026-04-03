@@ -7,6 +7,7 @@ interface ChatMessageProps {
 
 export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === 'user';
+  const label = isUser ? 'Sua mensagem' : 'Mensagem da assistente';
 
   return (
     <div
@@ -14,6 +15,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
         'flex w-full',
         isUser ? 'justify-end' : 'justify-start',
       )}
+      aria-label={label}
     >
       <div
         className={cn(
