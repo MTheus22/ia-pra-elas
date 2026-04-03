@@ -18,6 +18,7 @@ O foco e uma experiencia calma, acessivel e confiavel para coleta anonima de res
 - Nao introduza coleta de PII.
 - Trate formularios, mensagens e sessoes como dados sensiveis.
 - Evite logs desnecessarios e qualquer detalhe que comprometa anonimato.
+- Nunca persista nem exiba em revisao admin mensagens sinteticas ou internas usadas para bootstrap da conversa; `chat_history` salvo deve refletir apenas a conversa visivel e nao pode conter mensagens `system`.
 - A IA deve agir com empatia, sem diagnosticar, sem dar aconselhamento medico ou juridico definitivo e sem tom agressivo.
 
 ## Product Guidance
