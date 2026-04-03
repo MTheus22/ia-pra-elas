@@ -124,4 +124,13 @@ describe('createSessionPayloadSchema', () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it('rejects system messages in persisted chat history', () => {
+    const result = createSessionPayloadSchema.safeParse({
+      form_data: { q1: 'Sim' },
+      chat_history: [{ role: 'system', content: 'internal' }],
+    });
+
+    expect(result.success).toBe(false);
+  });
 });
