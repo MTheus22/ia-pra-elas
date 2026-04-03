@@ -2,9 +2,11 @@ min_version = "2024.11.1"
 
 [tools]
 node = "22"
+python = "3.12"
 
 [env]
 NEXT_TELEMETRY_DISABLED = "1"
+_.python.venv = { path = ".venv", create = true, uv_create_args = ['--seed'] }
 
 [tasks.install]
 description = "Install project dependencies"
@@ -26,3 +28,4 @@ run = "npm run lint"
 [tasks.test]
 description = "Run the test suite"
 run = "npm test"
+

@@ -1,0 +1,73 @@
+# Dependency directories and Python caches
+/node_modules/
+/venv/
+/.venv/
+**/__pycache__/
+*.egg-info/
+
+# Build artifacts, caches, and generated outputs
+/.next/
+/.swc/
+/coverage/
+/.nyc_output/
+/.cache/
+/.parcel-cache/
+/out/
+/build/
+/dist/
+/target/
+
+# Test code and test tooling state
+# For this project, keep the graph focused on application code instead of tests.
+/__tests__/
+/tests/
+/spec/
+/e2e/
+/.playwright/
+/.playwright-cli/
+**/*_test.py
+**/*.test.js
+**/*.test.jsx
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.js
+**/*.spec.jsx
+**/*.spec.ts
+**/*.spec.tsx
+
+# Local tooling state
+/.codegraphcontext/
+
+# Sensitive local configuration
+.env
+.env.*
+secrets.json
+*.secrets.json
+
+# Documentation and planning artifacts
+/docs/
+/specs/
+*.md
+
+# Media and static assets that do not help call-graph analysis
+/public/images/
+
+# Supabase SQL and generated local data are critical to the system,
+# but CGC does not model SQL/RLS/triggers well. Investigate them via
+# Supabase MCP + direct migration reads instead of indexing them here.
+/supabase/migrations/
+/supabase/seed.sql
+/supabase/seed_data/
+/supabase/local_data/
+/supabase/snippets/
+/supabase/templates/
+
+# Misc large/generated files
+package-lock.json
+*.log
+*.svg
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif

@@ -45,6 +45,21 @@ Use as skills instaladas em `.agents/skills` quando o trabalho tocar diretamente
 - `web-design-guidelines`: revisao de acessibilidade, UX e consistencia da UI.
 - `supabase-postgres-best-practices`: schema, queries e decisoes de persistencia no Postgres/Supabase.
 
+## MCPs Disponiveis
+
+Os MCPs configurados para este repo estao em `.vscode/mcp.json`.
+
+- `idp-context7`: documentacao atualizada de bibliotecas, SDKs, CLIs e servicos. Use ao trabalhar com Next.js, React, Vercel AI SDK, Google Gemini, Supabase e qualquer dependencia do stack.
+- `idp-codegraphcontext`: analise estrutural do codigo TypeScript/Next.js. Use para callers/callees, impacto de mudancas, descoberta de simbolos e navegacao entre `app/`, `components/` e `lib/`.
+- `idp-supabase`: inspecao e operacao no banco Supabase local. Use para schema, migrations, tabelas, RLS, consultas SQL, logs, advisors e tipos gerados.
+
+Regras de uso:
+
+- Prefira `idp-context7` para duvidas de API, configuracao, migracao e sintaxe de bibliotecas antes de assumir detalhes de versao.
+- Prefira `idp-codegraphcontext` para analise de impacto no codigo da aplicacao; ele nao e fonte de verdade para SQL, migrations ou politicas RLS.
+- Prefira `idp-supabase` para comportamento persistido, schema, migrations e seguranca de dados. Neste repo, isso e especialmente importante para a tabela `sessions` e suas policies.
+- Como o servidor `idp-supabase` aponta para `http://127.0.0.1:54321/mcp`, confirme ou mencione quando a analise depender do stack local do Supabase estar em execucao.
+
 ## Delivery Standard
 
 - Corrija na causa raiz quando possivel.
