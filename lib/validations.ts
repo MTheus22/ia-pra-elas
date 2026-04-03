@@ -36,6 +36,21 @@ export const persistedChatMessageSchema = chatMessageSchema.refine(
   },
 );
 
+function addAlternatingMessageIssues(
+  messages: z.infer<typeof chatMessageSchema>[],
+  ctx: z.RefinementCtx,
+) {
+  for (let index = 1; index < messages.length; index += 1) {
+    if (messages[index]?.role === messages[index - 1]?.role) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'A conversa precisa alternar entre usuária e assistente.',
+        path: [index, 'role'],
+      });
+    }
+  }
+}
+
 export const chatRequestPayloadSchema = z
   .object({
     form_data: intakeAnswersSchema,
@@ -43,9 +58,24 @@ export const chatRequestPayloadSchema = z
       message: 'A conversa precisa de ao menos uma mensagem.',
     }),
   })
-  .refine(({ messages }) => messages.at(-1)?.role === 'user', {
-    message: 'A última mensagem precisa ser do usuário.',
-    path: ['messages'],
+  .superRefine(({ messages }, ctx) => {
+    if (messages[0]?.role !== 'user') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'A conversa pública precisa começar com uma mensagem da usuária.',
+        path: ['messages', 0, 'role'],
+      });
+    }
+
+    addAlternatingMessageIssues(messages, ctx);
+
+    if (messages.at(-1)?.role !== 'user') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'A última mensagem precisa ser da usuária.',
+        path: ['messages'],
+      });
+    }
   });
 
 // ---------------------------------------------------------------------------
@@ -57,4 +87,24 @@ export const createSessionPayloadSchema = z.object({
   chat_history: z.array(persistedChatMessageSchema).min(1, {
     message: 'O histórico de chat precisa de pelo menos uma mensagem.',
   }),
+}).superRefine(({ chat_history }, ctx) => {
+  addAlternatingMessageIssues(chat_history, ctx);
+
+  if (!chat_history.some((message) => message.role === 'user')) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        'O histórico salvo precisa refletir ao menos uma fala real da usuária.',
+      path: ['chat_history'],
+    });
+  }
+
+  if (!chat_history.some((message) => message.role === 'assistant')) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        'O histórico salvo precisa refletir uma troca real com a assistente.',
+      path: ['chat_history'],
+    });
+  }
 });

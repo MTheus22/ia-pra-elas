@@ -18,6 +18,14 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('Nunca diagnostique');
   });
 
+  it('includes fallback guidance for immediate fear and ambiguity', () => {
+    const prompt = buildSystemPrompt({ q1: 'Sim' });
+
+    expect(prompt).toContain('medo imediato');
+    expect(prompt).toContain('vaga ou hesitante');
+    expect(prompt).toContain('rede de apoio');
+  });
+
   it('instructs to not collect PII', () => {
     const prompt = buildSystemPrompt({ q1: 'Sim' });
     expect(prompt).toContain('Evite coletar dados pessoais');
@@ -31,5 +39,14 @@ describe('buildSystemPrompt', () => {
   it('labels intake data as hidden context', () => {
     const prompt = buildSystemPrompt({ q1: 'Sim' });
     expect(prompt).toContain('Contexto oculto do intake');
+  });
+
+  it('organizes the prompt in auditable blocks', () => {
+    const prompt = buildSystemPrompt({ q1: 'Sim' });
+
+    expect(prompt).toContain('Papel e tom da assistente:');
+    expect(prompt).toContain('Como conduzir a conversa:');
+    expect(prompt).toContain('Limites obrigatórios:');
+    expect(prompt).toContain('Cenários sensíveis e fallback:');
   });
 });

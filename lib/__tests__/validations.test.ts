@@ -70,6 +70,19 @@ describe('chatRequestPayloadSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('accepts alternating public history before the latest user message', () => {
+    const result = chatRequestPayloadSchema.safeParse({
+      form_data: validFormData,
+      messages: [
+        { role: 'user', content: 'Oi' },
+        { role: 'assistant', content: 'Estou aqui com você.' },
+        { role: 'user', content: 'Quero continuar.' },
+      ],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it('rejects system messages from client', () => {
     const result = chatRequestPayloadSchema.safeParse({
       form_data: validFormData,
@@ -86,6 +99,30 @@ describe('chatRequestPayloadSchema', () => {
         { role: 'assistant', content: 'Como posso ajudar?' },
       ],
     });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects when the conversation starts with assistant history', () => {
+    const result = chatRequestPayloadSchema.safeParse({
+      form_data: validFormData,
+      messages: [
+        { role: 'assistant', content: 'Oi' },
+        { role: 'user', content: 'Quero falar.' },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects consecutive messages from the same public role', () => {
+    const result = chatRequestPayloadSchema.safeParse({
+      form_data: validFormData,
+      messages: [
+        { role: 'user', content: 'Oi' },
+        { role: 'user', content: 'Tenho medo.' },
+      ],
+    });
+
     expect(result.success).toBe(false);
   });
 
@@ -129,6 +166,37 @@ describe('createSessionPayloadSchema', () => {
     const result = createSessionPayloadSchema.safeParse({
       form_data: { q1: 'Sim' },
       chat_history: [{ role: 'system', content: 'internal' }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects persisted history without a real user message', () => {
+    const result = createSessionPayloadSchema.safeParse({
+      form_data: { q1: 'Sim' },
+      chat_history: [{ role: 'assistant', content: 'Oi, estou aqui.' }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects persisted history without assistant participation', () => {
+    const result = createSessionPayloadSchema.safeParse({
+      form_data: { q1: 'Sim' },
+      chat_history: [{ role: 'user', content: 'Quero ajuda.' }],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects persisted history with repeated roles in sequence', () => {
+    const result = createSessionPayloadSchema.safeParse({
+      form_data: { q1: 'Sim' },
+      chat_history: [
+        { role: 'assistant', content: 'Oi.' },
+        { role: 'assistant', content: 'Quero ajudar.' },
+        { role: 'user', content: 'Quero falar.' },
+      ],
     });
 
     expect(result.success).toBe(false);
