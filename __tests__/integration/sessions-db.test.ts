@@ -14,11 +14,12 @@ import {
 import type { CreateSessionPayload } from '@/lib/types';
 import { server } from '@/test/msw/server';
 
-const LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321';
-const LOCAL_SUPABASE_ANON_KEY =
-  'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
-const LOCAL_SUPABASE_SERVICE_ROLE_KEY =
-  'sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz';
+// Read local test Supabase settings from environment variables.
+// Required for integration tests: set `LOCAL_SUPABASE_ANON_KEY` and
+// `LOCAL_SUPABASE_SERVICE_ROLE_KEY` in your test environment.
+const LOCAL_SUPABASE_URL = process.env.LOCAL_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const LOCAL_SUPABASE_ANON_KEY = process.env.LOCAL_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const LOCAL_SUPABASE_SERVICE_ROLE_KEY = process.env.LOCAL_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const { cookieStore } = vi.hoisted(() => ({
   cookieStore: {
@@ -32,6 +33,12 @@ vi.mock('next/headers', () => ({
 }));
 
 function ensureSupabaseEnv() {
+  if (!LOCAL_SUPABASE_ANON_KEY || !LOCAL_SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error(
+      'Integration tests require LOCAL_SUPABASE_ANON_KEY and LOCAL_SUPABASE_SERVICE_ROLE_KEY to be set in the environment.',
+    );
+  }
+
   process.env.NEXT_PUBLIC_SUPABASE_URL ??= LOCAL_SUPABASE_URL;
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= LOCAL_SUPABASE_ANON_KEY;
   process.env.SUPABASE_SERVICE_ROLE_KEY ??= LOCAL_SUPABASE_SERVICE_ROLE_KEY;
