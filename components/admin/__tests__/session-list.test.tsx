@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { SessionList } from '@/components/admin/session-list';
 import type { Session } from '@/lib/types';
 
@@ -24,6 +24,12 @@ const mockSessions: Session[] = [
 ];
 
 describe('SessionList', () => {
+  afterEach(cleanup);
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders all sessions', () => {
     render(<SessionList sessions={mockSessions} />);
     const buttons = screen.getAllByRole('button', { name: /ver detalhes/i });
@@ -60,5 +66,75 @@ describe('SessionList', () => {
 
     // Check that some intake answer key-value is visible
     expect(screen.getAllByText(/q1/).length).toBeGreaterThan(0);
+  });
+
+  it('shows review button for pending sessions when expanded', () => {
+    render(<SessionList sessions={mockSessions} />);
+
+    const detailsButtons = screen.getAllByRole('button', { name: /ver detalhes/i });
+    fireEvent.click(detailsButtons[0]!);
+
+    expect(
+      screen.getByRole('button', { name: /marcar como revisada/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('does not show review button for already reviewed sessions', () => {
+    render(<SessionList sessions={mockSessions} />);
+
+    // Expand the second session (already reviewed)
+    const detailsButtons = screen.getAllByRole('button', { name: /ver detalhes/i });
+    fireEvent.click(detailsButtons[1]!);
+
+    expect(
+      screen.queryByRole('button', { name: /marcar como revisada/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('marks session as reviewed on successful API call', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    render(<SessionList sessions={mockSessions} />);
+
+    const detailsButtons = screen.getAllByRole('button', { name: /ver detalhes/i });
+    fireEvent.click(detailsButtons[0]!);
+    fireEvent.click(screen.getByRole('button', { name: /marcar como revisada/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: /marcar como revisada/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith('/api/sessions/1/review', {
+      method: 'PATCH',
+    });
+
+    // Badge should now show "Revisada" for the first session
+    const badges = screen.getAllByText('Revisada');
+    expect(badges.length).toBe(2);
+  });
+
+  it('shows error message when marking as reviewed fails', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network'));
+
+    render(<SessionList sessions={mockSessions} />);
+
+    const detailsButtons = screen.getAllByRole('button', { name: /ver detalhes/i });
+    fireEvent.click(detailsButtons[0]!);
+    fireEvent.click(screen.getByRole('button', { name: /marcar como revisada/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/não foi possível marcar/i),
+      ).toBeInTheDocument();
+    });
+
+    // Button should still be visible for retry
+    expect(
+      screen.getByRole('button', { name: /marcar como revisada/i }),
+    ).toBeInTheDocument();
   });
 });

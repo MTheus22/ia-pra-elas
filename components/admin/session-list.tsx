@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -24,16 +24,45 @@ function formatDate(dateStr: string) {
 
 export function SessionList({ sessions }: SessionListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [reviewedIds, setReviewedIds] = useState<Set<string>>(
+    () => new Set(sessions.filter((s) => s.is_reviewed).map((s) => s.id)),
+  );
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   function toggleExpand(id: string) {
     setExpandedId((prev) => (prev === id ? null : id));
   }
+
+  const markReviewed = useCallback(async (id: string) => {
+    setReviewingId(id);
+    setReviewError(null);
+
+    try {
+      const response = await fetch(`/api/sessions/${id}/review`, {
+        method: 'PATCH',
+      });
+
+      if (!response.ok) {
+        throw new Error('Falha ao marcar sessão.');
+      }
+
+      setReviewedIds((prev) => new Set(prev).add(id));
+    } catch {
+      setReviewError(id);
+    } finally {
+      setReviewingId(null);
+    }
+  }, []);
 
   return (
     <div className="flex flex-col gap-4">
       {sessions.map((session) => {
         const expanded = expandedId === session.id;
         const messageCount = session.chat_history.length;
+        const isReviewed = reviewedIds.has(session.id);
+        const isReviewing = reviewingId === session.id;
+        const hasReviewError = reviewError === session.id;
 
         return (
           <Card key={session.id} className="border-border/50 bg-card/80">
@@ -48,8 +77,8 @@ export function SessionList({ sessions }: SessionListProps) {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={session.is_reviewed ? 'secondary' : 'default'}>
-                    {session.is_reviewed ? 'Revisada' : 'Pendente'}
+                  <Badge variant={isReviewed ? 'secondary' : 'default'}>
+                    {isReviewed ? 'Revisada' : 'Pendente'}
                   </Badge>
                   <Button
                     variant="ghost"
@@ -106,6 +135,26 @@ export function SessionList({ sessions }: SessionListProps) {
                     </div>
                   </ScrollArea>
                 </div>
+
+                {!isReviewed && (
+                  <>
+                    <Separator />
+                    <div className="flex items-center gap-3">
+                      <Button
+                        size="sm"
+                        disabled={isReviewing}
+                        onClick={() => markReviewed(session.id)}
+                      >
+                        {isReviewing ? 'Marcando…' : 'Marcar como revisada'}
+                      </Button>
+                      {hasReviewError && (
+                        <p className="text-xs text-destructive">
+                          Não foi possível marcar. Tente novamente.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
               </CardContent>
             )}
           </Card>
