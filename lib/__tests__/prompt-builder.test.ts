@@ -4,12 +4,26 @@ import { buildSystemPrompt } from '@/lib/ai/prompt-builder';
 describe('buildSystemPrompt', () => {
   it('includes intake context sorted by key', () => {
     const prompt = buildSystemPrompt({ q2: 'Não', q1: 'Sim' });
-    const q1Index = prompt.indexOf('- q1: Sim');
-    const q2Index = prompt.indexOf('- q2: Não');
+    const q1Index = prompt.indexOf('- q1 | Pergunta:');
+    const q2Index = prompt.indexOf('- q2 | Pergunta:');
 
     expect(q1Index).toBeGreaterThan(-1);
     expect(q2Index).toBeGreaterThan(-1);
     expect(q1Index).toBeLessThan(q2Index);
+  });
+
+  it('includes the semantic text of each intake question in the hidden context', () => {
+    const prompt = buildSystemPrompt({
+      q1: 'Sinto controle, pressão ou desrespeito nesse relacionamento',
+      q3: 'Com frequência',
+    });
+
+    expect(prompt).toContain(
+      'Pergunta: Hoje, como você descreveria o relacionamento ou a situação que está vivendo com essa pessoa?',
+    );
+    expect(prompt).toContain(
+      'Pergunta: Você sente que essa pessoa tenta controlar sua rotina, amizades, celular ou decisões?',
+    );
   });
 
   it('includes empathetic behavior instructions', () => {
@@ -34,6 +48,16 @@ describe('buildSystemPrompt', () => {
   it('does not reveal intake as visible checklist', () => {
     const prompt = buildSystemPrompt({ q1: 'Sim' });
     expect(prompt).toContain('Não mencione explicitamente que recebeu um formulário');
+  });
+
+  it('forces the opening turn to start with a relationship-focused question instead of a generic greeting', () => {
+    const prompt = buildSystemPrompt({ q1: 'Sim' });
+
+    expect(prompt).toContain(
+      'Na primeira resposta da assistente, parta do contexto de relacionamento indicado no intake e faça uma pergunta aberta, específica e acolhedora',
+    );
+    expect(prompt).toContain('A abertura não deve ser genérica');
+    expect(prompt).toContain('como posso ajudar?');
   });
 
   it('labels intake data as hidden context', () => {
@@ -61,7 +85,8 @@ describe('buildSystemPrompt', () => {
   it('formats a single intake entry correctly', () => {
     const prompt = buildSystemPrompt({ q1: 'Às vezes' });
 
-    expect(prompt).toContain('- q1: Às vezes');
+    expect(prompt).toContain('- q1 | Pergunta:');
+    expect(prompt).toContain('Resposta: Às vezes');
     expect(prompt).toContain('Contexto oculto do intake:');
   });
 

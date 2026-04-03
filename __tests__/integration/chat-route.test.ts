@@ -51,7 +51,12 @@ describe('POST /api/chat', () => {
       messages: [{ role: 'user', content: 'Quero conversar.' }],
       abortSignal: request.signal,
     });
-    expect(streamChatMock.mock.calls[0][0].systemPrompt).toContain('- q1: Sim');
+    expect(streamChatMock.mock.calls[0][0].systemPrompt).toContain(
+      'Pergunta: Hoje, como você descreveria o relacionamento ou a situação que está vivendo com essa pessoa?',
+    );
+    expect(streamChatMock.mock.calls[0][0].systemPrompt).toContain(
+      'Na primeira resposta da assistente, parta do contexto de relacionamento indicado no intake',
+    );
     expect(streamChatMock.mock.calls[0][0].systemPrompt).toContain(
       'Cenários sensíveis e fallback:',
     );

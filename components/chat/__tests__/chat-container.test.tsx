@@ -56,7 +56,9 @@ describe('ChatContainer', () => {
 
     // The initial greeting should not be visible
     expect(
-      screen.queryByText('Olá, gostaria de conversar.'),
+      screen.queryByText(
+        'Quero falar sobre o que estou vivendo no meu relacionamento.',
+      ),
     ).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import type { ChatMessage } from '@/lib/types';
 
-export const CHAT_BOOTSTRAP_MESSAGE = 'Olá, gostaria de conversar.';
+export const CHAT_BOOTSTRAP_MESSAGE =
+  'Quero falar sobre o que estou vivendo no meu relacionamento.';
 
 export function isBootstrapMessage(message?: ChatMessage | null): boolean {
   return (

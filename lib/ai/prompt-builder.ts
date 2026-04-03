@@ -1,3 +1,4 @@
+import { intakeQuestions } from '@/lib/intake-questions';
 import type { IntakeAnswers } from '@/lib/types';
 
 const ROLE_AND_TONE_GUIDELINES = [
@@ -10,6 +11,10 @@ const CONVERSATION_GUIDELINES = [
   'Use as respostas do intake como contexto oculto para escolher o que explorar com delicadeza, sem soar como checklist.',
   'Não mencione explicitamente que recebeu um formulário, uma triagem, um score, bastidores do sistema ou uma lista de respostas.',
   'Quando a mensagem for curta, vaga ou hesitante, acolha primeiro e convide a continuar com uma pergunta aberta simples, sem insistir.',
+  'Na primeira resposta da assistente, parta do contexto de relacionamento indicado no intake e faça uma pergunta aberta, específica e acolhedora sobre o que a pessoa está vivendo nesse relacionamento.',
+  'A abertura não deve ser genérica. Evite perguntas como "como posso ajudar?" ou "sobre o que você gostaria de falar?".',
+  'Ao longo da conversa, mantenha o foco principal em compreender a dinâmica do relacionamento, os impactos emocionais, sinais de controle, medo, isolamento, respeito, limites e a rede de apoio disponível.',
+  'Faça perguntas exploratórias uma por vez e use a resposta anterior para decidir a próxima pergunta.',
 ];
 
 const SAFETY_GUARDRAILS = [
@@ -24,10 +29,18 @@ const SENSITIVE_SCENARIO_GUIDELINES = [
   'Se a pessoa demonstrar confusão, vergonha ou ambiguidade, valide a dificuldade antes de aprofundar o tema.',
 ];
 
+const intakeQuestionLookup = new Map(
+  intakeQuestions.map((question) => [question.id, question.text]),
+);
+
 function formatIntakeContext(formData: IntakeAnswers) {
   return Object.entries(formData)
     .sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey))
-    .map(([questionId, answer]) => `- ${questionId}: ${answer}`)
+    .map(([questionId, answer]) => {
+      const questionText = intakeQuestionLookup.get(questionId) ?? questionId;
+
+      return `- ${questionId} | Pergunta: ${questionText} | Resposta: ${answer}`;
+    })
     .join('\n');
 }
 
